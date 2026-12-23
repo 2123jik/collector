@@ -1,0 +1,37 @@
+name: Hunt Fun Non-AI Projects
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run collector
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          # 下面两行不写就默认用 OpenRouter 免费路由；想换 Groq 或 Gemini 改这里就行
+          # LLM_BASE_URL: https://api.groq.com/openai/v1/chat/completions
+          # LLM_MODEL: openai/gpt-oss-120b
+        run: python collector.py
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md data/seen.json archives/
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update fun non-ai projects"
+          git push
